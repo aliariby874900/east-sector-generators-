@@ -1,0 +1,46 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Neutralinojs CLI
+        run: npm install -g @neutralinojs/neu
+
+      - name: Create Neutralino project
+        run: neu create app
+
+      - name: Copy HTML system file
+        shell: pwsh
+        run: |
+          Copy-Item -Path "east_sector_generators.html" -Destination "app/resources/index.html" -Force
+          $config = Get-Content "app/neutralino.config.json" -Raw | ConvertFrom-Json
+          $config.modes.window.title = "مولدات دائرة الشرق"
+          $config.modes.window.width = 1280
+          $config.modes.window.height = 800
+          $config.modes.window.maximize = $true
+          $config | ConvertTo-Json -Depth 10 | Set-Content "app/neutralino.config.json" -Encoding UTF8
+
+      - name: Build EXE
+        working-directory: app
+        run: neu build
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: East-Sector-Generators-EXE
+          path: app/dist/app/
